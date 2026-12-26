@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lecture Player" />
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+  <title>Language Lecture Player</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Language Lecture Player</h1>
+          <p class="subtitle" id="rootPathText">Loading media path...</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="stat-pill" id="statsPill">0 subjects · 0 episodes</div>
+        <button class="btn-icon" id="refreshBtn" title="Rescan media directory" aria-label="Rescan media directory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+        </button>
+        <button class="btn-icon" id="themeBtn" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Resume Banner (shown when a previous session exists) -->
+    <div class="resume-banner hidden" id="resumeBanner">
+      <div class="resume-info">
+        <span class="resume-badge">Resume</span>
+        <span id="resumeText">Last played episode</span>
+      </div>
+      <div class="resume-actions">
+        <button class="btn-primary btn-sm" id="resumePlayBtn">Play</button>
+        <button class="btn-ghost btn-sm" id="resumeDismissBtn">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Error / Empty Notice -->
+    <div class="error-banner hidden" id="errorBanner"></div>
+
+    <!-- Mobile Step Tabs (shown on phones / narrow screens) -->
+    <nav class="mobile-tabs" id="mobileTabs" aria-label="Browse steps">
+      <button class="mobile-tab active" data-pane="subjects" type="button">
+        <span class="mobile-tab-step">1</span>
+        <span class="mobile-tab-label">Subjects</span>
+      </button>
+      <button class="mobile-tab" data-pane="months" type="button">
+        <span class="mobile-tab-step">2</span>
+        <span class="mobile-tab-label" id="mobileMonthTabLabel">Months</span>
+      </button>
+      <button class="mobile-tab" data-pane="episodes" type="button">
+        <span class="mobile-tab-step">3</span>
+        <span class="mobile-tab-label" id="mobileEpisodeTabLabel">Episodes</span>
+      </button>
+    </nav>
+
+    <!-- 3-Pane Browser: Subject / Month / Episodes -->
+    <main class="browser-grid" data-active-pane="subjects" id="browserGrid">
+      <!-- Column 1: Subjects -->
+      <section class="panel panel-subjects" aria-label="Subjects">
+        <div class="panel-header">
+          <h2>Subjects</h2>
+          <span class="count-badge" id="subjectCountBadge">0</span>
+        </div>
+        <div class="lang-filters" id="langFilters" role="tablist" aria-label="Language filter">
+          <button class="chip active" data-lang="all">All</button>
+          <button class="chip" data-lang="eng">English</button>
+          <button class="chip" data-lang="jpn">Japanese</button>
+          <button class="chip" data-lang="zho">Chinese</button>
+          <button class="chip" data-lang="etc">Other</button>
+        </div>
+        <div class="panel-list" id="subjectList"></div>
+      </section>
+
+      <!-- Column 2: Months -->
+      <section class="panel panel-months" aria-label="Months">
+        <div class="panel-header">
+          <h2>Months</h2>
+          <span class="count-badge" id="monthCountBadge">0</span>
+        </div>
+        <div class="panel-subinfo" id="selectedSubjectInfo">Select a subject</div>
+        <div class="panel-list" id="monthList"></div>
+      </section>
+
+      <!-- Column 3: Episodes -->
+      <section class="panel panel-episodes" aria-label="Episodes">
+        <div class="panel-header">
+          <div class="episode-header-title">
+            <h2 id="episodePaneTitle">Episodes</h2>
+            <span class="count-badge" id="episodeCountBadge">0</span>
+          </div>
+          <div class="episode-toolbar">
+            <button class="btn-chip" id="onlyFavBtn" title="Show favorites only">★ Favorites</button>
+            <button class="btn-chip" id="onlyUnreadBtn" title="Show uncompleted only">Unread</button>
+            <button class="btn-chip" id="sortBtn" title="Toggle sort order">Oldest ↑</button>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Search by date, day, or filename (e.g. 06-15, Mon)..."
+            autocomplete="off"
+          />
+        </div>
+        <div class="panel-list episode-list" id="episodeList"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Sticky Player Dock -->
+    <footer class="player-dock" aria-label="Media player">
+      <audio id="audioPlayer" preload="metadata"></audio>
+
+      <!-- Seek bar with A-B Repeat highlight -->
+      <div class="seek-row">
+        <span class="time-label" id="currentTime">00:00</span>
+        <div class="seek-track-wrap">
+          <div class="ab-highlight hidden" id="abHighlight"></div>
+          <input
+            type="range"
+            id="seekBar"
+            min="0"
+            max="100"
+            value="0"
+            step="0.1"
+            aria-label="Seek position"
+          />
+        </div>
+        <span class="time-label" id="totalTime">00:00</span>
+      </div>
+
+      <div class="player-main-row">
+        <!-- Now Playing Info -->
+        <div class="now-playing">
+          <div class="now-playing-title" id="nowTitle">Select an episode to play</div>
+          <div class="now-playing-meta" id="nowMeta">Browse Subject → Month → Episode</div>
+        </div>
+
+        <!-- Core Transport Controls -->
+        <div class="transport-controls">
+          <button class="ctrl-btn" id="prevBtn" title="Previous episode (P)" aria-label="Previous episode">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button class="ctrl-btn ctrl-skip" id="back10Btn" title="Back 10s (Shift+←)" aria-label="Back 10 seconds">-10</button>
+          <button class="ctrl-btn ctrl-skip" id="back5Btn" title="Back 5s (←)" aria-label="Back 5 seconds">-5</button>
+          <button class="ctrl-btn ctrl-play" id="playPauseBtn" title="Play / Pause (Space)" aria-label="Play or pause">
+            <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="ctrl-btn ctrl-skip" id="fwd5Btn" title="Forward 5s (→)" aria-label="Forward 5 seconds">+5</button>
+          <button class="ctrl-btn ctrl-skip" id="fwd10Btn" title="Forward 10s (Shift+→)" aria-label="Forward 10 seconds">+10</button>
+          <button class="ctrl-btn" id="nextBtn" title="Next episode (N)" aria-label="Next episode">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+
+        <!-- Learning Tools -->
+        <div class="extra-controls">
+          <!-- A-B Repeat -->
+          <div class="ab-group" title="A-B repeat (Shortcuts: A, B, C)">
+            <button class="tool-btn" id="abStartBtn">A</button>
+            <button class="tool-btn" id="abEndBtn">B</button>
+            <button class="tool-btn hidden" id="abClearBtn" title="Clear A-B repeat (C)">✕</button>
+          </div>
+
+          <!-- Speed -->
+          <select id="speedSelect" class="speed-select" title="Playback speed (Shortcuts: [ / ])" aria-label="Playback speed">
+            <option value="0.75">0.75x</option>
+            <option value="0.85">0.85x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2.0x</option>
+          </select>
+
+          <!-- Auto Next -->
+          <button class="tool-btn active" id="autoNextBtn" title="Auto-play next episode">Auto</button>
+
+          <!-- Mark Done -->
+          <button class="tool-btn" id="doneCurrentBtn" title="Mark current episode as done">Done</button>
+
+          <!-- Volume -->
+          <div class="volume-wrap">
+            <button class="btn-icon-sm" id="muteBtn" title="Mute (M)" aria-label="Mute">
+              <svg id="volIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+            </button>
+            <input type="range" id="volumeBar" min="0" max="1" step="0.02" value="1" aria-label="Volume" />
+          </div>
+        </div>
+      </div>
+
+      <div class="shortcut-hint">
+        Shortcuts: <kbd>Space</kbd> Play/Pause · <kbd>←</kbd>/<kbd>→</kbd> ±5s · <kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> ±10s · <kbd>[</kbd>/<kbd>]</kbd> Speed · <kbd>A</kbd>/<kbd>B</kbd>/<kbd>C</kbd> A-B Repeat · <kbd>P</kbd>/<kbd>N</kbd> Prev/Next
+      </div>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

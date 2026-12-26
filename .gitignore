@@ -1,0 +1,16 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & temp files
+*.log
+__tmp_*/
+tmp/
+
+# Node (in case dependencies are added later)
+node_modules/
+
+# IDE
+.vscode/
+.idea/
